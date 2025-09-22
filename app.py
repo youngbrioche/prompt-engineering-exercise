@@ -14,12 +14,9 @@ from typing import Optional
 import requests
 import streamlit as st
 
-STREAMLIT_TITLE = "Prompt Tuning Lab: Letter Count"
+STREAMLIT_TITLE = "Prompt Engineering Exercise: Letter Count"
 MODEL_ID = "google/gemma-3-4b-it"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-SUPPORT_TICKET = (
-    "Zähle, wie oft der Buchstabe v im Wort Volkswagen vorkommt und antworte nur mit einem JSON-Objekt."
-)
 EXPECTED_JSON = {"letter_count": 2}
 INITIAL_PROMPT = (
     "Wie oft kommt der Buchstabe v im Wort Volkswagen vor?"
@@ -52,14 +49,14 @@ def build_headers(api_key: str) -> dict:
     return headers
 
 
-def call_openrouter(system_prompt: str, api_key: str) -> tuple[Optional[str], Optional[str]]:
-    """Send the crafted prompt to OpenRouter and return (content, error)."""
+def call_openrouter(
+    user_prompt: str, api_key: str
+) -> tuple[Optional[str], Optional[str], list[dict]]:
+    """Send the crafted prompt to OpenRouter and return (content, error, messages)."""
+    messages = [{"role": "user", "content": user_prompt.strip()}]
     payload = {
         "model": MODEL_ID,
-        "messages": [
-            {"role": "system", "content": system_prompt.strip()},
-            {"role": "user", "content": SUPPORT_TICKET},
-        ],
+        "messages": messages,
         "temperature": 0.2,
         "max_tokens": 300,
     }
@@ -71,17 +68,17 @@ def call_openrouter(system_prompt: str, api_key: str) -> tuple[Optional[str], Op
             timeout=30,
         )
     except requests.RequestException as exc:
-        return None, f"Request failed: {exc}"
+        return None, f"Request failed: {exc}", messages
 
     if response.status_code >= 400:
-        return None, f"OpenRouter returned {response.status_code}: {response.text}"
+        return None, f"OpenRouter returned {response.status_code}: {response.text}", messages
 
     try:
         data = response.json()
         content = data["choices"][0]["message"]["content"].strip()
-        return content, None
+        return content, None, messages
     except (KeyError, ValueError, IndexError) as exc:
-        return None, f"Unexpected response shape: {exc}. Raw: {response.text}"
+        return None, f"Unexpected response shape: {exc}. Raw: {response.text}", messages
 
 
 def extract_json_block(text: str) -> Optional[dict]:
@@ -119,20 +116,17 @@ st.title(STREAMLIT_TITLE)
 
 st.markdown(
     """
-    Welcome! Your goal is to refine the system prompt so that the model returns **only**
-    the JSON below when it answers the question. Start with the draft prompt, iterate,
-    and rerun until the evaluation shows *Success*.
+    Welcome! Your goal is to refine the user prompt so that the model returns **only**
+    the JSON below. The model receives only this user prompt—pack every instruction
+    into it and iterate until the evaluation shows *Success*.
     """
 )
-
-with st.expander("Frage", expanded=True):
-    st.write(SUPPORT_TICKET)
 
 st.markdown("### Target output")
 st.code(json.dumps(EXPECTED_JSON, indent=2))
 
 st.markdown("### Draft prompt")
-prompt_text = st.text_area("System prompt", INITIAL_PROMPT, height=180)
+prompt_text = st.text_area("User prompt", INITIAL_PROMPT, height=180)
 
 api_key = get_secret("OPENROUTER_API_KEY")
 if not api_key:
@@ -148,7 +142,7 @@ if "history" not in st.session_state:
 
 if run_clicked and api_key:
     with st.spinner("Contacting OpenRouter..."):
-        output, error = call_openrouter(prompt_text, api_key)
+        output, error, messages = call_openrouter(prompt_text, api_key)
     if error:
         st.error(error)
     elif output:
@@ -158,6 +152,7 @@ if run_clicked and api_key:
             "output": output,
             "status": status,
             "details": details,
+            "messages": messages,
         }
         st.session_state.history.insert(0, record)
 
@@ -166,7 +161,9 @@ if st.session_state.history:
     for attempt in st.session_state.history[:5]:
         with st.container(border=True):
             st.markdown(f"**Result:** {attempt['status']} — {attempt['details']}")
-            st.markdown("**Prompt used:**")
+            st.markdown("**Request messages:**")
+            st.json(attempt.get("messages", []))
+            st.markdown("**User prompt used:**")
             st.code(attempt["prompt"], language="markdown")
             st.markdown("**Model output:**")
             st.code(attempt["output"])
