@@ -187,7 +187,6 @@ def call_openrouter(
 def judge_attempt(
     user_prompt: str,
     model_output: str,
-    evaluation_status: str,
     api_key: str,
 ) -> tuple[Optional[dict], Optional[str], Optional[dict], list[dict]]:
     """Use GPT-5 as a judge to grade an attempt."""
@@ -259,8 +258,8 @@ def judge_attempt(
     )
     if error:
         fallback = {
-            "grade": "👍" if evaluation_status == "Success" else "👎",
-            "comment": "Fallback grade based on evaluation because judge request failed.",
+            "grade": "👎",
+            "comment": "Fallback grade because the judge request failed.",
         }
         return fallback, (
             f"{error}\nRaw response: {json.dumps(raw_response, ensure_ascii=False) if raw_response else 'None'}"
@@ -268,8 +267,8 @@ def judge_attempt(
 
     if not raw:
         fallback = {
-            "grade": "👍" if evaluation_status == "Success" else "👎",
-            "comment": "Fallback grade based on evaluation because judge response was empty.",
+            "grade": "👎",
+            "comment": "Fallback grade because the judge response was empty.",
         }
         return fallback, (
             "Judge returned an empty response."
@@ -284,8 +283,8 @@ def judge_attempt(
         data = extract_json_block(raw)
         if not data:
             fallback = {
-                "grade": "👍" if evaluation_status == "Success" else "👎",
-                "comment": "Fallback grade based on evaluation because judge response was invalid JSON.",
+                "grade": "👎",
+                "comment": "Fallback grade because the judge response was invalid JSON.",
             }
             return fallback, f"Judge response was not valid JSON. Raw: {raw}", raw_response, judge_messages
 
@@ -294,8 +293,8 @@ def judge_attempt(
 
     if grade not in {"👍", "👎"}:
         fallback = {
-            "grade": "👍" if evaluation_status == "Success" else "👎",
-            "comment": "Fallback grade based on evaluation because judge grade was invalid.",
+            "grade": "👎",
+            "comment": "Fallback grade because the judge grade was invalid.",
         }
         return fallback, f"Invalid grade from judge: {grade}. Raw: {raw}", raw_response, judge_messages
 
@@ -314,24 +313,6 @@ def extract_json_block(text: str) -> Optional[dict]:
         return None
 
 
-def evaluate_output(raw_text: str) -> tuple[str, str]:
-    """Return (status, details) after comparing output to expected JSON."""
-    parsed = extract_json_block(raw_text)
-    if not parsed:
-        return (
-            "Needs work",
-            "No valid JSON object detected. Ensure the model responds with JSON only.",
-        )
-
-    if parsed == EXPECTED_JSON:
-        return ("Success", "Great! The JSON exactly matches the expected letter count.")
-
-    return (
-        "Almost",
-        "JSON detected but values differ. Target: {\"letter_count\": 2}.",
-    )
-
-
 st.set_page_config(page_title=STREAMLIT_TITLE, page_icon="🛠️")
 st.title(STREAMLIT_TITLE)
 
@@ -339,7 +320,7 @@ st.markdown(
     """
     Welcome! Your goal is to refine the user prompt so that the model returns **only**
     the JSON below. The model receives only this user prompt—pack every instruction
-    into it and iterate until the evaluation shows *Success*.
+    into it and iterate until the judge gives you a thumbs up (👍).
     """
 )
 
@@ -367,18 +348,14 @@ if run_clicked and api_key:
     if error:
         st.error(error)
     elif output:
-        status, details = evaluate_output(output)
         auto_grade, judge_error, judge_raw, judge_input = judge_attempt(
             prompt_text,
             output,
-            status,
             api_key,
         )
         record = {
             "prompt": prompt_text,
             "output": output,
-            "status": status,
-            "details": details,
             "messages": messages,
             "auto_grade": auto_grade,
             "auto_grade_error": judge_error,
@@ -392,13 +369,14 @@ if st.session_state.history:
     st.markdown("### Attempts")
     for idx, attempt in enumerate(st.session_state.history[:5]):
         with st.container(border=True):
-            st.markdown(f"**Result:** {attempt['status']} — {attempt['details']}")
-
             auto_grade = attempt.get("auto_grade")
             if auto_grade:
                 st.markdown(
-                    f"**Auto grade:** {auto_grade['grade']} — {auto_grade['comment'] or 'No comment.'}"
+                    f"**Auto judge:** {auto_grade['grade']} — {auto_grade['comment'] or 'No comment.'}"
                 )
+            else:
+                st.markdown("**Auto judge:** No automatic grade available.")
+
             if attempt.get("auto_grade_error"):
                 st.markdown(f"**Auto grade error:** {attempt['auto_grade_error']}")
 
