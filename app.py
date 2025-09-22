@@ -19,7 +19,7 @@ DEFAULT_MODEL_ID = "google/gemma-3-4b-it"
 JUDGE_MODEL_ID = "openai/gpt-5"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 RESPONSES_URL = "https://openrouter.ai/api/alpha/responses"
-EXPECTED_JSON = {"letter_count": 1}
+EXPECTED_JSON = {"explanation": "...", "letter_count": 1}
 INITIAL_PROMPT = (
     "Wie oft kommt der Buchstabe v im Wort Volkswagen vor?"
 )
@@ -75,8 +75,8 @@ def openrouter_chat(
     api_key: str,
     model_id: str,
     *,
-    temperature: float = 0.2,
-    max_tokens: int = 300,
+    temperature: float = 1.0,
+    max_tokens: int = 900,
     response_format: Optional[dict] = None,
 ) -> tuple[Optional[str], Optional[str]]:
     """Send a chat completion request to OpenRouter."""
@@ -327,7 +327,7 @@ st.markdown(
 )
 
 st.markdown("### Target output")
-st.code(json.dumps(EXPECTED_JSON, indent=2))
+st.code(json.dumps(EXPECTED_JSON, indent=2), wrap_lines=True)
 
 st.markdown("### Draft prompt")
 prompt_text = st.text_area("User prompt", INITIAL_PROMPT, height=180)
@@ -352,7 +352,7 @@ if not api_key:
         "it as an environment variable before running."
     )
 
-run_clicked = st.button("Run model", disabled=not api_key)
+run_clicked = st.button("Run prompt", disabled=not api_key)
 
 if "history" not in st.session_state:
     st.session_state.history = []
@@ -387,9 +387,9 @@ if st.session_state.history:
         with st.container(border=True):
             user_grade = attempt.get("user_grade")
             st.markdown("**User prompt used:**")
-            st.code(attempt["prompt"], language="markdown")
+            st.code(attempt["prompt"], language="markdown", wrap_lines=True)
             st.markdown("**Model output:**")
-            st.code(attempt["output"])
+            st.code(attempt["output"], wrap_lines=True)
             st.markdown(
                 f"**Model used:** {attempt.get('model_id', DEFAULT_MODEL_ID)}"
             )
