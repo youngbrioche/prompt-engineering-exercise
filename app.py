@@ -18,13 +18,11 @@ STREAMLIT_TITLE = "Prompt Tuning Lab: Letter Count"
 MODEL_ID = "google/gemma-3-4b-it"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 SUPPORT_TICKET = (
-    "Wie oft kommt der Buchstabe v im Wort Volkswagen vor?"
+    "Zähle, wie oft der Buchstabe v im Wort Volkswagen vorkommt und antworte nur mit einem JSON-Objekt."
 )
 EXPECTED_JSON = {"letter_count": 2}
 INITIAL_PROMPT = (
-    "You are a concise assistant helping Volkswagen Group architects practice prompt design. "
-    "When asked about the word 'Volkswagen', count how many times the letter 'v' appears, without "
-    "distinguishing between uppercase or lowercase. Respond ONLY with minified JSON in the form {\"letter_count\": <number>} with the correct count."
+    "Wie oft kommt der Buchstabe v im Wort Volkswagen vor?"
 )
 
 
