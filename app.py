@@ -125,7 +125,7 @@ st.markdown(
     """
 )
 
-with st.expander("Frage"):
+with st.expander("Frage", expanded=True):
     st.write(SUPPORT_TICKET)
 
 st.markdown("### Target output")
