@@ -20,9 +20,11 @@ OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 SUPPORT_TICKET = (
     "Wie oft kommt der Buchstabe v im Wort Volkswagen vor?"
 )
-EXPECTED_JSON = {"letter_count": 1}
+EXPECTED_JSON = {"letter_count": 2}
 INITIAL_PROMPT = (
-    "Wie oft kommt der Buchstabe v im Wort Volkswagen vor?"
+    "You are a concise assistant helping Volkswagen Group architects practice prompt design. "
+    "When asked about the word 'Volkswagen', count how many times the letter 'v' appears, without "
+    "distinguishing between uppercase or lowercase. Respond ONLY with minified JSON in the form {\"letter_count\": <number>} with the correct count."
 )
 
 
@@ -110,7 +112,7 @@ def evaluate_output(raw_text: str) -> tuple[str, str]:
 
     return (
         "Almost",
-        "JSON detected but values differ. Target: {\"letter_count\": 1}.",
+        "JSON detected but values differ. Target: {\"letter_count\": 2}.",
     )
 
 
