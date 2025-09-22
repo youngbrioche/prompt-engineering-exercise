@@ -385,39 +385,19 @@ if st.session_state.history:
     st.markdown("### Attempts")
     for idx, attempt in enumerate(st.session_state.history[:5]):
         with st.container(border=True):
-            auto_grade = attempt.get("auto_grade")
-            if auto_grade:
-                st.markdown(
-                    f"**Auto judge:** {auto_grade['grade']} — {auto_grade['comment'] or 'No comment.'}"
-                )
-            else:
-                st.markdown("**Auto judge:** No automatic grade available.")
-
-            if attempt.get("auto_grade_error"):
-                st.markdown(f"**Auto grade error:** {attempt['auto_grade_error']}")
-
-            if attempt.get("auto_grade_raw"):
-                with st.expander("Judge raw response", expanded=False):
-                    st.json(attempt["auto_grade_raw"])
-            if attempt.get("auto_grade_input"):
-                with st.expander("Judge request payload", expanded=False):
-                    st.json(attempt["auto_grade_input"])
-
             user_grade = attempt.get("user_grade")
-            if user_grade:
-                st.markdown(
-                    f"**Your grade:** {user_grade['grade']} — {user_grade['comment'] or 'No comment.'}"
-                )
-
-            st.markdown("**Request messages:**")
-            st.json(attempt.get("messages", []))
-            st.markdown(
-                f"**Model used:** {attempt.get('model_id', DEFAULT_MODEL_ID)}"
-            )
             st.markdown("**User prompt used:**")
             st.code(attempt["prompt"], language="markdown")
             st.markdown("**Model output:**")
             st.code(attempt["output"])
+            st.markdown(
+                f"**Model used:** {attempt.get('model_id', DEFAULT_MODEL_ID)}"
+            )
+
+            if user_grade:
+                st.markdown(
+                    f"**Your grade:** {user_grade['grade']} — {user_grade['comment'] or 'No comment.'}"
+                )
 
             with st.form(key=f"manual-grade-{idx}"):
                 grade_options = ["👍", "👎"]
@@ -426,6 +406,13 @@ if st.session_state.history:
                     if user_grade and user_grade.get("grade") in grade_options
                     else 0
                 )
+                auto_grade = attempt.get("auto_grade")
+                if auto_grade:
+                    st.markdown(
+                        f"**Auto judge:** {auto_grade['grade']} — {auto_grade['comment'] or 'No comment.'}"
+                    )
+                else:
+                    st.markdown("**Auto judge:** No automatic grade available.")
                 selected_grade = st.selectbox(
                     "Manual grade",
                     grade_options,
@@ -445,5 +432,20 @@ if st.session_state.history:
                         "comment": comment.strip(),
                     }
                     st.success("Manual grade saved.")
+
+            with st.expander("Request messages", expanded=False):
+                st.json(attempt.get("messages", []))
+
+            auto_grade = attempt.get("auto_grade")
+            with st.expander("Auto judge details", expanded=False):
+                if attempt.get("auto_grade_error"):
+                    st.markdown(f"**Error:** {attempt['auto_grade_error']}")
+
+            if attempt.get("auto_grade_raw"):
+                with st.expander("Judge raw response", expanded=False):
+                    st.json(attempt["auto_grade_raw"])
+            if attempt.get("auto_grade_input"):
+                with st.expander("Judge request payload", expanded=False):
+                    st.json(attempt["auto_grade_input"])
 else:
     st.info("Run the model to see your attempts here.")
