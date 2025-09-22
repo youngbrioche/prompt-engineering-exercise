@@ -164,10 +164,11 @@ if run_clicked and api_key:
 if st.session_state.history:
     st.markdown("### Attempts")
     for attempt in st.session_state.history[:5]:
-        st.markdown(f"**Result:** {attempt['status']} — {attempt['details']}")
-        st.markdown("**Prompt used:**")
-        st.code(attempt["prompt"], language="markdown")
-        st.markdown("**Model output:**")
-        st.code(attempt["output"])
+        with st.container(border=True):
+            st.markdown(f"**Result:** {attempt['status']} — {attempt['details']}")
+            st.markdown("**Prompt used:**")
+            st.code(attempt["prompt"], language="markdown")
+            st.markdown("**Model output:**")
+            st.code(attempt["output"])
 else:
     st.info("Run the model to see your attempts here.")

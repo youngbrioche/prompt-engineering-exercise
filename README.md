@@ -1,6 +1,6 @@
-# Prompt Tuning Lab
+# Prompt Engineering Exercise
 
-Eine kleine Streamlit-App für Prompt-Engineering-Workshops in der Enterprise-Architektur der Volkswagen Group. Teilnehmende optimieren ein System-Prompt, damit das Gemma 3 4B Modell (via OpenRouter) korrekt zählt, wie oft der Buchstabe `v` im Wort "Volkswagen" vorkommt, und das Ergebnis ausschließlich als JSON zurückgibt.
+Eine kleine Streamlit-App für Prompt-Engineering-Workshops. Teilnehmende optimieren ein System-Prompt, damit das Gemma 3 4B Modell (via OpenRouter) korrekt zählt, wie oft der Buchstabe `v` im Wort "Volkswagen" vorkommt, und das Ergebnis ausschließlich als JSON zurückgibt.
 
 ## Voraussetzungen
 
@@ -19,7 +19,7 @@ Optional können zusätzliche Header-Werte gesetzt werden:
 
 ```bash
 export OPENROUTER_SITE_URL="https://mein-workshop.example"
-export OPENROUTER_SITE_NAME="Prompt Tuning Lab"
+export OPENROUTER_SITE_NAME="Prompt Engineering Exercise"
 ```
 
 Alternativ lassen sich die Secrets in `.streamlit/secrets.toml` hinterlegen:
