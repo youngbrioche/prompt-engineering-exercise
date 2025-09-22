@@ -15,7 +15,7 @@ import requests
 import streamlit as st
 
 STREAMLIT_TITLE = "Prompt Engineering Exercise: Letter Count"
-MODEL_ID = "google/gemma-3-4b-it"
+DEFAULT_MODEL_ID = "google/gemma-3-4b-it"
 JUDGE_MODEL_ID = "openai/gpt-5"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 RESPONSES_URL = "https://openrouter.ai/api/alpha/responses"
@@ -176,11 +176,13 @@ def openrouter_responses(
 
 
 def call_openrouter(
-    user_prompt: str, api_key: str
+    user_prompt: str,
+    api_key: str,
+    model_id: str,
 ) -> tuple[Optional[str], Optional[str], list[dict]]:
     """Send the crafted prompt to OpenRouter and return (content, error, messages)."""
     messages = [{"role": "user", "content": user_prompt.strip()}]
-    content, error = openrouter_chat(messages, api_key, MODEL_ID)
+    content, error = openrouter_chat(messages, api_key, model_id)
     return content, error, messages
 
 
@@ -330,6 +332,19 @@ st.code(json.dumps(EXPECTED_JSON, indent=2))
 st.markdown("### Draft prompt")
 prompt_text = st.text_area("User prompt", INITIAL_PROMPT, height=180)
 
+model_id_input = st.text_input(
+    "OpenRouter model ID",
+    value=DEFAULT_MODEL_ID,
+    help=(
+        "Defaults to the Gemma instruction-tuned model. Override with any OpenRouter "
+        "model identifier if you want to experiment."
+    ),
+)
+model_id = model_id_input.strip() or DEFAULT_MODEL_ID
+st.caption(
+    "Need another model? Browse the [OpenRouter model catalog](https://openrouter.ai/models)."
+)
+
 api_key = get_secret("OPENROUTER_API_KEY")
 if not api_key:
     st.warning(
@@ -344,7 +359,7 @@ if "history" not in st.session_state:
 
 if run_clicked and api_key:
     with st.spinner("Contacting OpenRouter..."):
-        output, error, messages = call_openrouter(prompt_text, api_key)
+        output, error, messages = call_openrouter(prompt_text, api_key, model_id)
     if error:
         st.error(error)
     elif output:
@@ -357,6 +372,7 @@ if run_clicked and api_key:
             "prompt": prompt_text,
             "output": output,
             "messages": messages,
+            "model_id": model_id,
             "auto_grade": auto_grade,
             "auto_grade_error": judge_error,
             "auto_grade_raw": judge_raw,
@@ -395,6 +411,9 @@ if st.session_state.history:
 
             st.markdown("**Request messages:**")
             st.json(attempt.get("messages", []))
+            st.markdown(
+                f"**Model used:** {attempt.get('model_id', DEFAULT_MODEL_ID)}"
+            )
             st.markdown("**User prompt used:**")
             st.code(attempt["prompt"], language="markdown")
             st.markdown("**Model output:**")
